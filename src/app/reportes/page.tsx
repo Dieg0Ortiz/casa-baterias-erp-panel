@@ -28,12 +28,20 @@ import {
 } from '@/lib/catalogo';
 import { generarReporteVentasPdf } from '@/lib/generadorPdf';
 import { ReporteAltas } from './ReporteAltas';
+import { ReporteBajas } from './ReporteBajas';
 import { ReporteReimpresiones } from './ReporteReimpresiones';
 import { ReporteCortes } from './ReporteCortes';
 import { ReporteDevoluciones } from './ReporteDevoluciones';
 import { ReporteCancelaciones } from './ReporteCancelaciones';
 
-type Vista = 'ventas' | 'cortes' | 'devoluciones' | 'cancelaciones' | 'altas' | 'reimpresiones';
+type Vista =
+  | 'ventas'
+  | 'cortes'
+  | 'devoluciones'
+  | 'cancelaciones'
+  | 'altas'
+  | 'bajas'
+  | 'reimpresiones';
 
 const VISTAS: Array<{ id: Vista; etiqueta: string }> = [
   { id: 'ventas', etiqueta: 'Ventas' },
@@ -41,6 +49,7 @@ const VISTAS: Array<{ id: Vista; etiqueta: string }> = [
   { id: 'devoluciones', etiqueta: 'Devoluciones' },
   { id: 'cancelaciones', etiqueta: 'Cancelaciones' },
   { id: 'altas', etiqueta: 'Altas de inventario' },
+  { id: 'bajas', etiqueta: 'Bajas de inventario' },
   { id: 'reimpresiones', etiqueta: 'Reimpresiones' },
 ];
 import {
@@ -255,6 +264,8 @@ function ReportesAdmin() {
           </div>
           {vista === 'altas' ? (
             <ReporteAltas />
+          ) : vista === 'bajas' ? (
+            <ReporteBajas />
           ) : vista === 'reimpresiones' ? (
             <ReporteReimpresiones />
           ) : vista === 'cortes' ? (

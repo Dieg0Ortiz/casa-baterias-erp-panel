@@ -7,7 +7,9 @@ import {
   etiquetaOrigenAlta,
   grupoDeMetodo,
   totalesPorGrupo,
+  ETIQUETA_TIPO_BAJA,
   type ReporteAltas,
+  type ReporteBajas,
   type ReporteCreditosDia,
   type ReporteVentas,
   type ResumenCorte,
@@ -497,6 +499,118 @@ export function generarReporteAltasPdf({
   });
 
   doc.save(`Acuse-Altas-CasaBaterias-${fechaHasta || 'actual'}.pdf`);
+}
+
+export function generarReporteBajasPdf({
+  reporte,
+  sucursalNombre,
+  productoNombre,
+  tipoNombre,
+  fechaDesde,
+  fechaHasta,
+}: {
+  reporte: ReporteBajas;
+  sucursalNombre?: string;
+  productoNombre?: string;
+  tipoNombre?: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
+}) {
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginLeft = 10;
+  const marginRight = 10;
+
+  doc.setFillColor(186, 26, 26);
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.setTextColor(25, 28, 30);
+  doc.text('CASA BATERÍAS', marginLeft, 14);
+
+  doc.setFontSize(11);
+  doc.text('Acuse de bajas de inventario', marginLeft, 21);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(80, 85, 95);
+  const filtros = [
+    sucursalNombre ? `Sucursal: ${sucursalNombre}` : 'Sucursal: todas',
+    productoNombre ? `Producto: ${productoNombre}` : 'Producto: todos',
+    tipoNombre ? `Tipo: ${tipoNombre}` : 'Tipo: todos',
+    `Del ${fechaDesde || 'inicio'} al ${fechaHasta || 'hoy'}`,
+    `${reporte.totales.lineas} bajas · ${reporte.totales.unidades} unidades`,
+  ].join('   |   ');
+  doc.text(filtros, marginLeft, 27);
+
+  autoTable(doc, {
+    startY: 32,
+    head: [[
+      'Folio',
+      'Fecha',
+      'Sucursal',
+      'Hizo',
+      'Tipo',
+      'Marca',
+      'Modelo',
+      'Código',
+      'Cant.',
+      'Antes',
+      'Después',
+      'Motivo / destino',
+    ]],
+    body: reporte.lineas.map((linea) => [
+      linea.folio ?? '—',
+      formatearFechaHora(linea.created_at),
+      linea.sucursal ?? '—',
+      linea.usuario ?? '—',
+      ETIQUETA_TIPO_BAJA[linea.tipo],
+      linea.marca ?? '—',
+      linea.modelo ?? '—',
+      linea.codigo_barras ?? '—',
+      String(linea.cantidad),
+      linea.existencia_anterior == null ? '—' : String(linea.existencia_anterior),
+      linea.existencia_nueva == null ? '—' : String(linea.existencia_nueva),
+      [linea.destino ? `A ${linea.destino}` : '', linea.motivo ?? '']
+        .filter(Boolean)
+        .join(' · '),
+    ]),
+    theme: 'grid',
+    headStyles: {
+      fillColor: [186, 26, 26],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7,
+      cellPadding: 1.6,
+    },
+    styles: {
+      fontSize: 7,
+      cellPadding: 1.4,
+      overflow: 'linebreak',
+      textColor: [30, 35, 45],
+      lineColor: [230, 233, 242],
+      lineWidth: 0.2,
+    },
+    alternateRowStyles: { fillColor: [253, 249, 249] },
+    margin: { left: marginLeft, right: marginRight, bottom: 14 },
+    didDrawPage: (data) => {
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(140, 145, 160);
+      doc.text(
+        'Acuse de control interno — Casa Baterías ERP',
+        marginLeft,
+        pageHeight - 6,
+      );
+      doc.text(`Página ${data.pageNumber}`, pageWidth - marginRight, pageHeight - 6, {
+        align: 'right',
+      });
+    },
+  });
+
+  doc.save(`Acuse-Bajas-CasaBaterias-${fechaHasta || 'actual'}.pdf`);
 }
 
 // ---------------------------------------------------------------------

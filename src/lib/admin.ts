@@ -327,6 +327,59 @@ export function obtenerReporteAltas(filtros: {
   return api<ReporteAltas>(`/admin/reportes/altas${q ? `?${q}` : ''}`);
 }
 
+// ----- Bajas de inventario -----
+// Lo que sale de una sucursal sin ser venta: retiros y vaciados desde el
+// panel, conteos que dejaron menos piezas y traspasos a otra sucursal.
+
+export type TipoBaja = 'retiro' | 'vaciado' | 'conteo' | 'traspaso';
+
+export interface LineaBaja {
+  /** Retiros y vaciados: BJ-…; conteos: el folio de la carga; traspasos: null. */
+  folio: string | null;
+  tipo: TipoBaja;
+  created_at: string;
+  sucursal: string | null;
+  usuario: string | null;
+  marca: string | null;
+  modelo: string | null;
+  codigo_barras: string | null;
+  cantidad: number;
+  existencia_anterior: number | null;
+  existencia_nueva: number | null;
+  motivo: string | null;
+  /** Solo en traspasos: la sucursal que recibió. */
+  destino: string | null;
+}
+
+export interface ReporteBajas {
+  lineas: LineaBaja[];
+  totales: { lineas: number; unidades: number; por_tipo: Record<TipoBaja, number> };
+}
+
+export const ETIQUETA_TIPO_BAJA: Record<TipoBaja, string> = {
+  retiro: 'Retiro de piezas',
+  vaciado: 'Vaciado a 0',
+  conteo: 'Conteo (carga masiva)',
+  traspaso: 'Traspaso',
+};
+
+export function obtenerReporteBajas(filtros: {
+  sucursal_id?: string;
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  producto_id?: string;
+  tipo?: TipoBaja | '';
+}) {
+  const params = new URLSearchParams();
+  if (filtros.sucursal_id) params.set('sucursal_id', filtros.sucursal_id);
+  if (filtros.fecha_desde) params.set('fecha_desde', filtros.fecha_desde);
+  if (filtros.fecha_hasta) params.set('fecha_hasta', filtros.fecha_hasta);
+  if (filtros.producto_id) params.set('producto_id', filtros.producto_id);
+  if (filtros.tipo) params.set('tipo', filtros.tipo);
+  const q = params.toString();
+  return api<ReporteBajas>(`/admin/reportes/bajas${q ? `?${q}` : ''}`);
+}
+
 export interface ReimpresionTicket {
   id: string;
   folio: string;

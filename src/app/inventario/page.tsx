@@ -277,10 +277,11 @@ function InventarioAdmin() {
     if (!item.producto_id) return;
     const sucursalNombre =
       sucursales.find((s) => s.id === item.sucursal_id)?.nombre ?? 'esta tienda';
-    const confirmacion = confirm(
-      `¿Deseas eliminar y vaciar a 0 las ${item.cantidad} unidades de "${item.modelo}" en ${sucursalNombre}?`,
-    );
-    if (!confirmacion) return;
+    // El motivo queda en el acuse de bajas; sin motivo no se vacía.
+    const motivo = prompt(
+      `Se van a vaciar a 0 las ${item.cantidad} unidades de "${item.modelo}" en ${sucursalNombre}.\n\nEscribe el motivo (queda en Reportes → Bajas de inventario):`,
+    )?.trim();
+    if (!motivo) return;
 
     setOperando(true);
     setError(null);
@@ -288,6 +289,7 @@ function InventarioAdmin() {
       await eliminarExistencias({
         producto_id: item.producto_id,
         sucursal_id: item.sucursal_id,
+        motivo: motivo.slice(0, 200),
       });
       await cargar(sucursalId);
     } catch (e) {
@@ -799,6 +801,7 @@ function AjustarExistenciaModal({
 
   const [modo, setModo] = useState<'restar' | 'vaciar'>('restar');
   const [cantidadRestar, setCantidadRestar] = useState('1');
+  const [motivo, setMotivo] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -818,6 +821,10 @@ function AjustarExistenciaModal({
         return;
       }
     }
+    if (!motivo.trim()) {
+      setError('Escribe el motivo de la baja.');
+      return;
+    }
 
     setGuardando(true);
     setError(null);
@@ -826,6 +833,7 @@ function AjustarExistenciaModal({
         producto_id: ajuste.productoId,
         sucursal_id: ajuste.sucursalId,
         ...(modo === 'restar' ? { cantidad: cantNum } : {}),
+        motivo: motivo.trim(),
       });
       await onGuardado();
     } catch (err) {
@@ -877,6 +885,21 @@ function AjustarExistenciaModal({
             />
           </label>
         )}
+
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Motivo de la baja *</span>
+          <input
+            className={styles.input}
+            value={motivo}
+            maxLength={200}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ej. pila inflada, conteo físico, garantía con proveedor"
+            required
+          />
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            Queda en Reportes → Bajas de inventario, con quién la hizo y cuándo.
+          </span>
+        </label>
 
         <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
           Nueva existencia quedará en:{' '}

@@ -133,6 +133,8 @@ export interface EliminarExistenciasInput {
   sucursal_id: string;
   /** Si se omite, el API vacía la existencia a 0. */
   cantidad?: number;
+  /** Queda en el acuse de bajas (Reportes → Bajas de inventario). */
+  motivo?: string;
 }
 
 export function eliminarExistencias(input: EliminarExistenciasInput) {
